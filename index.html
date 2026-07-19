@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>English Memory Trainer</title>
+
+<style>
+:root{
+  --bg:#f4f8ff;
+  --card:#ffffff;
+  --border:#dbeafe;
+  --text:#1f2937;
+  --blue:#2563eb;
+  --blue2:#3b82f6;
+  --green:#16a34a;
+  --shadow:0 12px 30px rgba(37,99,235,.10);
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,system-ui,Arial,sans-serif;
+  background:linear-gradient(180deg,#eef5ff,#f8fbff);
+  color:var(--text);
+}
+
+.container{
+  max-width:1000px;
+  margin:28px auto;
+  padding:0 16px;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:22px;
+  padding:20px;
+  box-shadow:var(--shadow);
+  margin-top:18px;
+}
+
+h1{
+  margin:0 0 10px;
+}
+
+textarea{
+  width:100%;
+  min-height:150px;
+  border:1px solid #cbd5e1;
+  border-radius:16px;
+  padding:14px;
+  font-size:16px;
+  line-height:1.7;
+  resize:vertical;
+  outline:none;
+}
+
+textarea:focus{
+  border-color:var(--blue2);
+  box-shadow:0 0 0 4px rgba(59,130,246,.15);
+}
+
+button{
+  border:none;
+  border-radius:14px;
+  padding:12px 18px;
+  font-weight:800;
+  cursor:pointer;
+  transition:.18s;
+}
+
+button:hover{transform:translateY(-1px)}
+
+.primary{
+  background:linear-gradient(135deg,var(--blue),var(--blue2));
+  color:white;
+}
+
+.next{
+  background:#cbd5e1;
+  color:#64748b;
+  cursor:not-allowed;
+}
+
+.next.enabled{
+  background:linear-gradient(135deg,#22c55e,var(--green));
+  color:white;
+  cursor:pointer;
+}
+
+.badge{
+  display:inline-block;
+  padding:8px 12px;
+  border-radius:999px;
+  background:#eff6ff;
+  border:1px solid #c7d2fe;
+  color:#1d4ed8;
+  font-size:14px;
+  font-weight:700;
+  margin-right:8px;
+}
+
+.stage{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.stage div{
+  flex:1;
+  min-width:220px;
+  padding:12px;
+  border-radius:14px;
+  text-align:center;
+  font-weight:700;
+  border:1px solid var(--border);
+  background:#f8fbff;
+}
+
+.current{
+  border-color:#93c5fd !important;
+  box-shadow:0 0 0 3px rgba(59,130,246,.14);
+}
+
+.done{
+  background:#ecfdf5 !important;
+  border-color:#86efac !important;
+  color:#166534;
+}
+
+.prompt{
+  margin-top:18px;
+  padding:16px;
+  border-radius:16px;
+  background:#f8fbff;
+  border:1px solid var(--border);
+}
+
+.prompt h3{
+  margin:0 0 8px;
+}
+
+.prompt p{
+  margin:0;
+  font-size:18px;
+  line-height:1.8;
+}
+
+.result{
+  display:none;
+  margin-top:16px;
+  padding:16px;
+  border-radius:16px;
+  background:#f8fbff;
+  border:1px solid #bfdbfe;
+}
+
+.score{
+  font-size:28px;
+  font-weight:800;
+  color:#1d4ed8;
+}
+
+.answer{
+  margin-top:10px;
+  padding:12px;
+  border-radius:12px;
+  background:white;
+  border:1px solid #dbeafe;
+  line-height:1.8;
+}
+
+.footer{
+  text-align:center;
+  color:#64748b;
+  margin:24px 0 34px;
+}
+
+#stage1Area,
+#stage2Area{
+  display:none;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="card">
+    <h1>📘 Nhập bài văn cần ghi nhớ</h1>
+    <textarea id="essayInput" placeholder="Dán bài văn tiếng Anh vào đây..."></textarea>
+
+    <div style="margin-top:14px">
+      <button class="primary" onclick="startLesson()">📘 Tạo bài học</button>
+    </div>
+  </div>
+
+  <div class="card" id="stage1Area">
+
+    <div class="badge" id="sentenceBadge">Câu 1/1</div>
+
+    <div class="stage">
+      <div class="current" id="st1">Giai đoạn 1: Từng câu</div>
+      <div id="st2">Giai đoạn 2: Cả bài</div>
+    </div>
+
+    <div class="prompt">
+      <h3>Câu tiếng Việt</h3>
+      <p id="promptText">⏳ Đang dịch...</p>
+    </div>
+
+    <div id="result1" class="result"></div>
+
+    <textarea id="typingArea1" placeholder="Viết câu tiếng Anh..."></textarea>
+
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="primary" onclick="checkSentence()">Kiểm tra</button>
+      <button class="next" id="nextBtn" onclick="nextSentence()" disabled>Câu tiếp theo</button>
+      <button class="next" id="finishStage1Btn" onclick="finishStage1()" disabled>Hoàn thành giai đoạn 1</button>
+    </div>
+  </div>
+
+  <div class="card" id="stage2Area">
+
+    <div class="stage">
+      <div class="done">Giai đoạn 1: Từng câu</div>
+      <div class="current">Giai đoạn 2: Cả bài</div>
+    </div>
+
+    <div class="prompt">
+      <h3>Toàn bộ bài tiếng Việt</h3>
+      <p id="fullVietnamese"></p>
+    </div>
+
+    <div id="result2" class="result"></div>
+
+    <textarea id="typingArea2" placeholder="Viết lại toàn bộ bài tiếng Anh..."></textarea>
+
+    <div style="margin-top:14px">
+      <button class="primary" onclick="checkFullEssay()">Kiểm tra cả bài</button>
+    </div>
+  </div>
+
+  <div class="footer">🎯 Đạt 100% để mở khóa giai đoạn tiếp theo.</div>
+
+</div>
+
+<script>
+
+let lesson = [];
+let current = 0;
+let passed = [];
+
+function cleanText(s){
+  return s.trim().replace(/[.?!]+$/,'');
+}
+
+function splitSentences(text){
+  return text
+    .replace(/\\n+/g,' ')
+    .match(/[^.!?]+[.!?]+/g)
+    ?.map(s => cleanText(s)) || [];
+}
+
+// Dịch câu sang tiếng Việt bằng Google Translate API miễn phí
+async function translateSentence(text){
+
+  const url =
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
+
+  const res = await fetch(url);
+
+  const data = await res.json();
+
+  return data[0].map(item => item[0]).join('');
+}
+
+async function startLesson(){
+
+  const text = document.getElementById('essayInput').value.trim();
+
+  if(!text){
+    alert('Hãy nhập bài văn trước.');
+    return;
+  }
+  document.getElementById('essayInput').value = '';
+  const sentences = splitSentences(text);
+
+  if(sentences.length === 0){
+    alert('Không tìm thấy câu hợp lệ.');
+    return;
+  }
+
+  document.getElementById('stage1Area').style.display = 'block';
+  document.getElementById('promptText').textContent = '⏳ Đang dịch bài văn...';
+
+  lesson = [];
+
+  for(const en of sentences){
+
+    const vi = await translateSentence(en);
+
+    lesson.push({ en, vi });
+  }
+
+  current = 0;
+  passed = new Array(lesson.length).fill(false);
+
+  loadSentence();
+
+  window.scrollTo({
+    top: document.getElementById('stage1Area').offsetTop - 20,
+    behavior:'smooth'
+  });
+}
+
+function loadSentence(){
+
+  document.getElementById('sentenceBadge').textContent =
+    `Câu ${current+1}/${lesson.length}`;
+
+  document.getElementById('promptText').textContent =
+    lesson[current].vi;
+
+  document.getElementById('typingArea1').value = '';
+
+  hideResult('result1');
+
+  lockButton('nextBtn');
+
+  if(passed.every(Boolean)){
+    unlockButton('finishStage1Btn');
+  }else{
+    lockButton('finishStage1Btn');
+  }
+}
+
+function normalize(s){
+
+  return cleanText(s)
+    .toLowerCase()
+    .replace(/\\s+/g,' ')
+    .trim();
+}
+
+function similarity(a,b){
+
+  const aa = normalize(a);
+  const bb = normalize(b);
+
+  const maxLen = Math.max(aa.length, bb.length);
+
+  let same = 0;
+
+  for(let i=0;i<Math.min(aa.length, bb.length);i++){
+    if(aa[i] === bb[i]) same++;
+  }
+
+  return Math.round((same / maxLen) * 100);
+}
+
+function showResult(id, percent, answer){
+
+  const result = document.getElementById(id);
+
+  result.style.display = 'block';
+
+  result.innerHTML = `
+    <div class="score">${percent}% đúng</div>
+    <div class="answer">
+      <b>Đáp án đúng:</b><br>
+      ${answer}
+    </div>
+  `;
+}
+
+function hideResult(id){
+
+  const result = document.getElementById(id);
+
+  result.style.display = 'none';
+
+  result.innerHTML = '';
+}
+
+document.getElementById('typingArea1')
+  .addEventListener('focus', ()=> hideResult('result1'));
+
+document.getElementById('typingArea2')
+  .addEventListener('focus', ()=> hideResult('result2'));
+
+function checkSentence(){
+
+  const target = lesson[current].en;
+
+  const user = document.getElementById('typingArea1').value;
+
+  const percent = similarity(user, target);
+
+  showResult('result1', percent, target);
+
+  if(percent === 100){
+
+    passed[current] = true;
+
+    unlockButton('nextBtn');
+
+    if(passed.every(Boolean)){
+      unlockButton('finishStage1Btn');
+    }
+  }
+}
+
+function nextSentence(){
+
+  current++;
+
+  if(current >= lesson.length){
+
+    current = lesson.length - 1;
+    return;
+  }
+
+  loadSentence();
+}
+
+function finishStage1(){
+
+  document.getElementById('st1').classList.remove('current');
+  document.getElementById('st1').classList.add('done');
+
+  document.getElementById('st2').classList.add('current');
+
+  document.getElementById('stage2Area').style.display = 'block';
+
+  document.getElementById('fullVietnamese').innerHTML =
+    lesson.map((s,i)=>`${i+1}. ${s.vi}`).join('<br><br>');
+
+  window.scrollTo({
+    top: document.getElementById('stage2Area').offsetTop - 20,
+    behavior:'smooth'
+  });
+}
+
+function checkFullEssay(){
+
+  const target = lesson.map(s=>s.en).join('. ');
+
+  const user = document.getElementById('typingArea2').value;
+
+  const percent = similarity(user, target);
+
+  showResult('result2', percent, target);
+
+  if(percent === 100){
+    setTimeout(()=>{
+      alert('🏆 Bạn đã hoàn thành cả bài!, Hãy thử ghi lại bài xem đã nhớ chưa !');
+    },200);
+  }
+}
+
+function lockButton(id){
+
+  const btn = document.getElementById(id);
+
+  btn.disabled = true;
+
+  btn.classList.remove('enabled');
+}
+
+function unlockButton(id){
+
+  const btn = document.getElementById(id);
+
+  btn.disabled = false;
+
+  btn.classList.add('enabled');
+}
+
+</script>
+</body>
+</html>
